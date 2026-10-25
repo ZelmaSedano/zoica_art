@@ -494,6 +494,7 @@ nav ul li a p{
   border-radius: 3px;
 }
 .preview-title {
+  /* MUST USE RELATIVE IN PARENT ELEMENT TO GET THIS TO WORK */
   position: absolute;
   bottom: 29px;
   font-size: 18px;
@@ -879,6 +880,10 @@ input:focus, textarea:focus {
   .preview-pane img {
     max-width: 81%;
     max-height: 81%;
+  }
+  .preview-title {
+    font-size: 20px;
+    bottom: 25px;
   }
   .custom-scroll-container {
     padding: 0 40px;

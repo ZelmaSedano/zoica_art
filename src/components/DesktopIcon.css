@@ -131,6 +131,7 @@ you can just add the more specific selector in that case in front of the one tha
 .scream-modal-blue-bar-text {
     margin-left: 5px;
     font-family: Arial;
+    font-weight: 100;
 }
 
 /* MEDIA PLAYER MODAL */
