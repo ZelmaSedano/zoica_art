@@ -686,6 +686,8 @@ function Home() {
         // create a variable that holds the audio file
         const audio = new Audio('/stonearrow.mp3');
 
+        audio.volume = 0.3;
+
         // sound won't work without this error catch statement
         // tutorial: Justine, remember not to use error declarations in typeScript if you can avoid it
         audio.play().catch(() => {
