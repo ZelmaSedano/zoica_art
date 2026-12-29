@@ -595,6 +595,116 @@ nav ul li a p{
   border: 2px solid #3b602b;
 }
 
+/* LIGHTBOX */
+.lightbox-overlay {
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 1000;
+}
+
+.lightbox {
+    width: 90vw;
+    max-width: 900px;
+    height: 85vh;
+    background: #201d14;
+    border: 2px solid #b1b19f;
+    box-shadow: 4px 4px 20px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 3px;
+}
+
+.lightbox-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: linear-gradient(
+        to bottom,
+        #287bec 0%,
+        #0052f4 20%,
+        #0161fe 80%,
+        #1b44c2 100%
+    );
+    border-bottom: 2px solid #002bad;
+}
+
+.lightbox-title {
+    color: white;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.lightbox-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #0d0c08;
+    cursor: zoom-in;
+}
+
+.lightbox-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transition: transform 0.25s ease;
+    user-select: none;
+    cursor: zoom-in;
+}
+
+.lightbox-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px;
+    background: #32301f;
+    border-top: 2px solid #b1b19f;
+}
+
+.lightbox-zoom-btn {
+    width: 34px;
+    height: 34px;
+    background: #b1b19f;
+    color: #201d14;
+    border: 2px solid #201d14;
+    border-radius: 4px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+}
+
+.lightbox-zoom-btn:hover:not(:disabled) {
+    background: #d4d4b8;
+}
+
+.lightbox-zoom-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.lightbox-zoom-label {
+    color: #b1b19f;
+    font-family: 'alegard', Tahoma, sans-serif;
+    font-size: 16px;
+    min-width: 50px;
+    text-align: center;
+}
+
+/* Mobile tweaks */
+@media (max-width: 768px) {
+    .lightbox {
+        width: 95vw;
+        height: 80vh;
+    }
+}
 
 
 
@@ -891,14 +1001,12 @@ input:focus, textarea:focus {
     height: 438px;
     width: 145px;
   }
-
   .scroll-menu {
     margin-left: 30px;
   }
   .scroll-list {
     height: 425px;
   }
-  
 
 }
 

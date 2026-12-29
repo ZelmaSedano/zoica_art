@@ -5,8 +5,8 @@ import './App.css';
 
 
 // component imports
-import Taskbar from './components/Taskbar'
-import './components/Taskbar.css'
+import Taskbar from './components/Taskbar';
+import './components/Taskbar.css';
 import DesktopIcon from './components/DesktopIcon';
 import './components/DesktopIcon.css';
 
@@ -57,7 +57,6 @@ function Home() {
 
 
     // STATES
-
     // window position
     const [position, setPosition] = useState({ x: 0, y: 0 });
 
@@ -127,10 +126,18 @@ function Home() {
 
     // contact modal
     const [showSuccessModal, setShowSuccessModal] = useState(false);
+    
+    // LIGHTBOX STATE - open 'preview-pane' image and zoom in
+    // lightbox
+    const [showLightbox, setShowLightbox] = useState(false);
+    const [zoomLevel, setZoomLevel] = useState(1);
+    const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+    const [pan, setPan] = useState({ x: 0, y: 0 });
+    const [isPanning, setIsPanning] = useState(false);
 
 
 
-
+    // REFS
     // refs for dragging
     const windowRef = useRef<HTMLDivElement | null>(null);
     const mediaModalRef = useRef<HTMLDivElement | null>(null);
@@ -149,6 +156,13 @@ function Home() {
 
     // active button styling
     const location = useLocation();
+
+    // lightbox ref - open 'preview-panel' image and zoom in
+    const lightboxImgRef = useRef<HTMLImageElement | null>(null);
+    // panning ref
+    const panStartRef = useRef({ x: 0, y: 0 });
+    const isPanningRef = useRef(false);
+    const didDragRef = useRef(false);   // NEW: tracks whether a drag occurred
 
     // custom scrollbar funcs (keep together)
 
@@ -707,6 +721,49 @@ function Home() {
         }
     };
 
+    // LIGHTBOX EFFECT HANDLER
+    // lightbox = image pop-up that you can zoom into
+    const handlePreviewClick = (e: React.MouseEvent<HTMLDivElement>) => {
+        const img = e.currentTarget.querySelector('img');
+        if (!img) return;
+
+        const rect = img.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+        // clamp so origin stays inside the image
+        setZoomOrigin({
+            x: Math.max(0, Math.min(100, x)),
+            y: Math.max(0, Math.min(100, y)),
+        });
+        setZoomLevel(1);
+        setShowLightbox(true);
+    };
+    const handlePanStart = (e: React.MouseEvent) => {
+        if (zoomLevel <= 1) return;
+        isPanningRef.current = true;
+        didDragRef.current = false;      // reset on new mousedown
+        setIsPanning(true);
+        panStartRef.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    };
+
+    const handlePanMove = (e: React.MouseEvent) => {
+        if (!isPanningRef.current) return;
+        const dx = e.clientX - panStartRef.current.x - pan.x;
+        const dy = e.clientY - panStartRef.current.y - pan.y;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+            didDragRef.current = true;   // mark that a real drag happened
+        }
+        setPan({
+            x: e.clientX - panStartRef.current.x,
+            y: e.clientY - panStartRef.current.y,
+        });
+    };
+    const handlePanEnd = () => {
+        isPanningRef.current = false;
+        setIsPanning(false);
+        // NOTE: do NOT reset didDragRef here — the click handler needs it
+    };
 
 
     // USEEFFECTS FUNCTIONS
@@ -788,9 +845,11 @@ function Home() {
     useEffect(() => {
         const handleEscKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                if (showScreamModal) setShowScreamModal(false);
+                if (showLightbox) setShowLightbox(false);
+                else if (showScreamModal) setShowScreamModal(false);
                 else if (showPlayModal) setShowPlayModal(false);
                 else if (showContactModal) setShowContactModal(false);
+                else if (showInfoModal) setShowInfoModal(false);
             }
         };
 
@@ -798,7 +857,7 @@ function Home() {
         return () => {
             document.removeEventListener('keydown', handleEscKey);
         };
-    }, [showScreamModal, showPlayModal, showContactModal]);
+    }, [showLightbox, showScreamModal, showPlayModal, showContactModal, showInfoModal]);
 
     // after drag
     useEffect(() => {
@@ -1172,7 +1231,89 @@ function Home() {
             )}
 
 
-            {/* calculator icon */}
+            {/* LIGHTBOX image pop-up modal */}
+
+            {showLightbox && (
+                <div
+                    className='modal-overlay lightbox-overlay'
+                    onClick={() => setShowLightbox(false)}
+                >
+                    <div
+                        className='lightbox'
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className='lightbox-header'>
+                            <span className='lightbox-title'>{selectedImage.title}</span>
+                            <button
+                                className='x-button'
+                                onClick={() => setShowLightbox(false)}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className='lightbox-body'>
+                            <img
+                            ref={lightboxImgRef}
+                            src={`/images/${selectedImage.id}.jpg`}
+                            alt={selectedImage.title}
+                            className='lightbox-img'
+                            draggable={false}                 // ← IMPORTANT: prevents native image drag
+                            style={{
+                                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoomLevel})`,
+                                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                                cursor: zoomLevel > 1 ? (isPanning ? 'grabbing' : 'grab') : 'zoom-in',
+                                userSelect: 'none',           // ← IMPORTANT
+                            }}
+                            onMouseDown={handlePanStart}
+                            onMouseMove={handlePanMove}
+                            onMouseUp={handlePanEnd}
+                            onMouseLeave={handlePanEnd}
+                            onClick={(e) => {
+                                if (didDragRef.current) {      // ← use the ref, not state
+                                    didDragRef.current = false;
+                                    return;
+                                }
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setZoomOrigin({
+                                    x: ((e.clientX - rect.left) / rect.width) * 100,
+                                    y: ((e.clientY - rect.top) / rect.height) * 100,
+                                });
+                                setZoomLevel((z) => (z >= 3 ? 1 : z + 1));
+                            }}
+                        />
+                        </div>
+
+                        <div className='lightbox-controls'>
+                            <button
+                                className='lightbox-zoom-btn'
+                                onClick={() => setZoomLevel((z) => Math.max(1, z - 0.5))}
+                                disabled={zoomLevel <= 1}
+                            >
+                                −
+                            </button>
+                            <span className='lightbox-zoom-label'>
+                                {Math.round(zoomLevel * 100)}%
+                            </span>
+                            <button
+                                className='lightbox-zoom-btn'
+                                onClick={() => setZoomLevel((z) => Math.min(5, z + 0.5))}
+                            >
+                                +
+                            </button>
+                            <button
+                                className='lightbox-zoom-btn'
+                                onClick={() => {
+                                    setZoomLevel(1);
+                                    setZoomOrigin({ x: 50, y: 50 });
+                                }}
+                            >
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             
 
             {/* info icon */}
@@ -1474,7 +1615,7 @@ function Home() {
                                             </ul>
                                         </nav>
 
-                                        <div className='preview-pane'>
+                                        <div className='preview-pane' onClick={handlePreviewClick}>
                                             <img
                                                 src={`/images/${selectedImage.id}.jpg`}
                                                 alt={selectedImage.title}
@@ -1582,10 +1723,9 @@ function Home() {
                                         </div>
                                     </section>
                                 </div>
-
                                     <section className='image-layout'>
                                         {/* LEFT: selected image preview */}
-                                        <div className='preview-pane'>
+                                        <div className='preview-pane' onClick={handlePreviewClick}>
                                             <img
                                                 src={`/images/${selectedImage.id}.jpg`}
                                                 alt={selectedImage.title}
